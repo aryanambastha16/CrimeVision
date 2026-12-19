@@ -1,0 +1,14 @@
+
+fastapi
+uvicorn[standard]
+numpy
+opencv-python-headless
+insightface
+onnxruntime
+bcrypt
+psycopg2-binary
+pydantic
+python-jose[cryptography]
+python-multipart
+python-dotenv
+firebase-admin
