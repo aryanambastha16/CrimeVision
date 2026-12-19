@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   LayoutDashboard, Bell, Video, Users, UserRound,
   ShieldCheck, Clock, FileText, Settings, Search,
@@ -130,8 +130,588 @@ const initialZones = [
   { id: 'zone-d', name: 'Zone D', location: 'Admin Block', city: 'Mumbai', state: 'Maharashtra', country: 'India' }
 ]
 
+const UI_TRANSLATIONS = {
+  "hi": {
+    "Dashboard": "डैशबोर्ड",
+    "Live Alerts": "लाइव अलर्ट",
+    "Cameras": "कैमरे",
+    "Identities": "पहचान रिकॉर्ड",
+    "Officers": "अधिकारी",
+    "Verification": "सत्यापन",
+    "History": "इतिहास",
+    "Audit Logs": "ऑडिट लॉग",
+    "Settings": "सेटिंग्स",
+    "TEAM METAMORPH · SECURE ACCESS": "टीम मेटामॉर्फ · सुरक्षित प्रवेश",
+    "AI-based Face Recognition & Candidate Alert System": "AI-आधारित चेहरा पहचान और उम्मीदवार अलर्ट सिस्टम",
+    "Login via Existing Account": "मौजूदा खाते से लॉगिन करें",
+    "Request an Account": "खाते का अनुरोध करें",
+    "Welcome back": "वापसी पर स्वागत है",
+    "Sign in to continue to your control room.": "कंट्रोल रूम में जाने के लिए साइन इन करें।",
+    "Username": "यूज़रनेम",
+    "Password": "पासवर्ड",
+    "Login": "लॉगिन",
+    "Forgot Password?": "पासवर्ड भूल गए?",
+    "Email Address": "ईमेल पता",
+    "Next": "आगे",
+    "Confirm Your Password": "पासवर्ड की पुष्टि करें",
+    "Back": "वापस",
+    "Full Name": "पूरा नाम",
+    "Age": "आयु",
+    "Blood Group": "ब्लड ग्रुप",
+    "Select": "चुनें",
+    "Batch Number": "बैच नंबर",
+    "Assigned Zone": "निर्धारित ज़ोन",
+    "Select assigned zone": "निर्धारित ज़ोन चुनें",
+    "Designation": "पद",
+    "Employee ID": "कर्मचारी आईडी",
+    "Phone Number": "फ़ोन नंबर",
+    "Create Account": "खाता बनाएँ",
+    "Reset password": "पासवर्ड रीसेट करें",
+    "Continue": "जारी रखें",
+    "Back to Login": "लॉगिन पर वापस जाएँ",
+    "Authorized personnel only · Prototype authentication": "केवल अधिकृत कर्मचारी · प्रोटोटाइप प्रमाणीकरण",
+    "Team MetaMorph": "टीम मेटामॉर्फ",
+    "Police Control Room": "पुलिस कंट्रोल रूम",
+    "System Online": "सिस्टम ऑनलाइन",
+    "Control · Monitor · Verify": "नियंत्रण · निगरानी · सत्यापन",
+    "View / Edit Officer Profile": "अधिकारी प्रोफ़ाइल देखें / संपादित करें",
+    "Sign Out": "साइन आउट",
+    "Quick Access": "त्वरित पहुँच",
+    "Customize": "अनुकूलित करें",
+    "Zone Overview": "ज़ोन का अवलोकन",
+    "Last 24 Hours": "पिछले 24 घंटे",
+    "Last 7 Days": "पिछले 7 दिन",
+    "Last 30 Days": "पिछले 30 दिन",
+    "Click map to explore locations": "स्थान देखने के लिए मानचित्र पर क्लिक करें",
+    "System Activity": "सिस्टम गतिविधि",
+    "Alert Records": "अलर्ट रिकॉर्ड",
+    "Refresh": "रिफ़्रेश",
+    "Acknowledge": "स्वीकार करें",
+    "Completed": "पूर्ण",
+    "Scan & Add": "स्कैन करें और जोड़ें",
+    "Add New Camera": "नया कैमरा जोड़ें",
+    "Add Zone": "ज़ोन जोड़ें",
+    "Open Preview": "प्रीव्यू खोलें",
+    "No cameras assigned to this zone yet.": "इस ज़ोन में अभी कोई कैमरा निर्धारित नहीं है।",
+    "Register Identity": "पहचान पंजीकृत करें",
+    "Registered Identities": "पंजीकृत पहचान",
+    "Add Officer": "अधिकारी जोड़ें",
+    "View": "देखें",
+    "Edit": "संपादित करें",
+    "No officers registered yet.": "अभी कोई अधिकारी पंजीकृत नहीं है।",
+    "Verification Requests": "सत्यापन अनुरोध",
+    "Pending": "लंबित",
+    "Approve": "स्वीकृत करें",
+    "Reject": "अस्वीकार करें",
+    "Historical Records": "ऐतिहासिक रिकॉर्ड",
+    "Retained": "सुरक्षित",
+    "Archived Identity Records": "संग्रहीत पहचान रिकॉर्ड",
+    "Restore": "पुनर्स्थापित करें",
+    "Archived identity records will appear here.": "संग्रहीत पहचान रिकॉर्ड यहाँ दिखाई देंगे।",
+    "Archived Officer Profiles": "संग्रहीत अधिकारी प्रोफ़ाइल",
+    "Deleted officer profiles will appear here.": "हटाई गई अधिकारी प्रोफ़ाइल यहाँ दिखाई देंगी।",
+    "Export": "निर्यात करें",
+    "System Activity Logs": "सिस्टम गतिविधि लॉग",
+    "General Preferences": "सामान्य प्राथमिकताएँ",
+    "Save Preferences": "प्राथमिकताएँ सहेजें",
+    "System Information": "सिस्टम जानकारी",
+    "Application": "एप्लिकेशन",
+    "Version": "संस्करण",
+    "Team": "टीम",
+    "Interface Status": "इंटरफ़ेस स्थिति",
+    "Candidate & Detection Details": "उम्मीदवार और पहचान विवरण",
+    "Review and correct the candidate record before submitting.": "जमा करने से पहले उम्मीदवार रिकॉर्ड की समीक्षा और सुधार करें।",
+    "Low": "कम",
+    "Medium": "मध्यम",
+    "High": "उच्च",
+    "Officer Assessment": "अधिकारी का आकलन",
+    "Crime Level Assessment": "अपराध स्तर का आकलन",
+    "Officer Description / Overview": "अधिकारी का विवरण / परिचय",
+    "Officer Profile": "अधिकारी प्रोफ़ाइल",
+    "Update your account and assigned duty details.": "अपने खाते और निर्धारित ड्यूटी का विवरण अपडेट करें।",
+    "Cancel": "रद्द करें",
+    "Save Profile": "प्रोफ़ाइल सहेजें",
+    "Register a camera and assign it to a zone.": "कैमरा पंजीकृत करें और उसे ज़ोन दें।",
+    "Camera ID": "कैमरा आईडी",
+    "Camera Name": "कैमरे का नाम",
+    "Assign Zone": "ज़ोन निर्धारित करें",
+    "Camera Location": "कैमरे का स्थान",
+    "Add Camera": "कैमरा जोड़ें",
+    "Create New Zone": "नया ज़ोन बनाएँ",
+    "Zone Name": "ज़ोन का नाम",
+    "Street / Area": "सड़क / क्षेत्र",
+    "City / Town": "शहर / कस्बा",
+    "State": "राज्य",
+    "PIN Code": "पिन कोड",
+    "Country": "देश",
+    "Create Zone": "ज़ोन बनाएँ",
+    "Location Explorer": "स्थान एक्सप्लोरर",
+    "View Level": "दृश्य स्तर",
+    "India": "भारत",
+    "Reference photographs": "संदर्भ फ़ोटो",
+    "Click to enlarge": "बड़ा करने के लिए क्लिक करें",
+    "No photo selected": "कोई फ़ोटो नहीं चुनी गई",
+    "Remove photo": "फ़ोटो हटाएँ",
+    "Personal details": "व्यक्तिगत विवरण",
+    "Select blood group": "ब्लड ग्रुप चुनें",
+    "Criminal history": "आपराधिक इतिहास",
+    "No history added yet.": "अभी कोई इतिहास नहीं जोड़ा गया।",
+    "Add another history": "एक और इतिहास जोड़ें",
+    "Year": "वर्ष",
+    "Date": "तारीख",
+    "Offence": "अपराध",
+    "No offence records added yet.": "अभी कोई अपराध रिकॉर्ड नहीं जोड़ा गया।",
+    "Add another offence record": "एक और अपराध रिकॉर्ड जोड़ें",
+    "Detailed description": "विस्तृत विवरण",
+    "Description": "विवरण",
+    "Registered By": "पंजीकरणकर्ता",
+    "Assign Investigating Officer (optional)": "जाँच अधिकारी निर्धारित करें (वैकल्पिक)",
+    "Not assigned yet": "अभी निर्धारित नहीं",
+    "Officer photograph": "अधिकारी की फ़ोटो",
+    "Upload officer photo": "अधिकारी की फ़ोटो अपलोड करें",
+    "Personal & service details": "व्यक्तिगत और सेवा विवरण",
+    "Mobile app login credentials": "मोबाइल ऐप लॉगिन विवरण",
+    "App User ID": "ऐप यूज़र आईडी",
+    "Confirm Password": "पासवर्ड की पुष्टि करें",
+    "Suggest secure password": "सुरक्षित पासवर्ड सुझाएँ",
+    "Access permissions": "पहुँच अनुमतियाँ",
+    "Edit Profile & Access": "प्रोफ़ाइल और पहुँच संपादित करें",
+    "Live View": "लाइव दृश्य",
+    "Playback": "प्लेबैक",
+    "From Time": "शुरू समय",
+    "To Time": "समाप्ति समय",
+    "Speed": "गति",
+    "Selected Playback Time": "चयनित प्लेबैक समय",
+    "No photo": "कोई फ़ोटो नहीं",
+    "Identity Category": "पहचान श्रेणी",
+    "Record Status": "रिकॉर्ड स्थिति",
+    "Date Registered": "पंजीकरण की तारीख",
+    "Assigned Investigating Officer": "निर्धारित जाँच अधिकारी",
+    "Edit Record": "रिकॉर्ड संपादित करें",
+    "Under Review": "समीक्षाधीन",
+    "Set Active": "सक्रिय करें",
+    "Close Case": "मामला बंद करें",
+    "Archive / Delete": "संग्रहित करें / हटाएँ",
+    "Awaiting camera / database integration": "कैमरा / डेटाबेस एकीकरण की प्रतीक्षा",
+    "Prototype Interface · Sample Data Only": "प्रोटोटाइप इंटरफ़ेस · केवल नमूना डेटा",
+    "Active Alerts": "सक्रिय अलर्ट",
+    "Verified Today": "आज सत्यापित",
+    "Total Cameras": "कुल कैमरे",
+    "Assigned Officers": "निर्धारित अधिकारी",
+    "Explore country, state, city and zones": "देश, राज्य, शहर और ज़ोन देखें",
+    "Total Alerts": "कुल अलर्ट",
+    "Acknowledged": "स्वीकार किया गया",
+    "Edit officer review": "अधिकारी समीक्षा संपादित करें",
+    "View alert details": "अलर्ट विवरण देखें",
+    "Camera Management": "कैमरा प्रबंधन",
+    "Online": "ऑनलाइन",
+    "Offline": "ऑफ़लाइन",
+    "Total Zones": "कुल ज़ोन",
+    "Preview": "प्रीव्यू",
+    "Criminal Identity Registry": "आपराधिक पहचान रजिस्टर",
+    "Active · Apprehension Required": "सक्रिय · गिरफ्तारी आवश्यक",
+    "Case Closed · History": "मामला बंद · इतिहास",
+    "View full record": "पूरा रिकॉर्ड देखें",
+    "Officer Management": "अधिकारी प्रबंधन",
+    "Delete officer profile": "अधिकारी प्रोफ़ाइल हटाएँ",
+    "Candidate Verification": "उम्मीदवार सत्यापन",
+    "Activity History": "गतिविधि इतिहास",
+    "View archived record": "संग्रहीत रिकॉर्ड देखें",
+    "Permanently delete archived record": "संग्रहीत रिकॉर्ड स्थायी रूप से हटाएँ",
+    "Permanently delete officer": "अधिकारी स्थायी रूप से हटाएँ",
+    "System Settings": "सिस्टम सेटिंग्स",
+    "Push Notifications": "पुश नोटिफ़िकेशन",
+    "Alert Notifications": "अलर्ट नोटिफ़िकेशन",
+    "Notification Sound": "नोटिफ़िकेशन ध्वनि",
+    "Auto Refresh": "स्वचालित रिफ़्रेश",
+    "Captured Photo": "कैप्चर की गई फ़ोटो",
+    "Camera-detected image": "कैमरे से पहचानी गई छवि",
+    "Reference Photo": "संदर्भ फ़ोटो",
+    "Database reference image": "डेटाबेस संदर्भ छवि",
+    "Search Case ID, Name, Camera, Zone...": "केस आईडी, नाम, कैमरा, ज़ोन खोजें...",
+"Language": "भाषा",
+"Active": "सक्रिय",
+"Verified": "सत्यापित",
+"Rejected": "अस्वीकृत",
+"Unknown Candidate": "अज्ञात उम्मीदवार",
+"Search": "खोजें",
+"Apply": "लागू करें",
+"Clear": "साफ़ करें",
+"Close": "बंद करें",
+"Delete": "हटाएँ",
+"Save": "सहेजें",
+"Add": "जोड़ें",
+"Status": "स्थिति",
+"Name": "नाम",
+"Location": "स्थान",
+"Camera": "कैमरा",
+"Zone": "ज़ोन",
+"Time": "समय",
+"Date & Time": "तारीख और समय",
+"No records found": "कोई रिकॉर्ड नहीं मिला",
+"No data available": "कोई डेटा उपलब्ध नहीं",
+"Loading...": "लोड हो रहा है...",
+"System started successfully": "सिस्टम सफलतापूर्वक शुरू हुआ",
+"Camera status updated": "कैमरे की स्थिति अपडेट हुई",
+"Officer profile updated successfully": "अधिकारी प्रोफ़ाइल सफलतापूर्वक अपडेट हुई",
+"Alert acknowledged successfully": "अलर्ट सफलतापूर्वक स्वीकार किया गया",
+"Record added successfully": "रिकॉर्ड सफलतापूर्वक जोड़ा गया",
+"Please select an image file": "कृपया इमेज फ़ाइल चुनें",
+"Passwords do not match": "पासवर्ड मेल नहीं खाते",
+"Enter a valid officer email": "मान्य अधिकारी ईमेल दर्ज करें",
+"Phone number is required": "फ़ोन नंबर आवश्यक है",
+"Officer name is required": "अधिकारी का नाम आवश्यक है",
+"This email or app user ID is already registered": "यह ईमेल या ऐप यूज़र आईडी पहले से पंजीकृत है",
+"Camera Management": "कैमरा प्रबंधन"
+  },
+  "te": {
+    "Dashboard": "డాష్‌బోర్డ్",
+    "Live Alerts": "లైవ్ అలర్ట్‌లు",
+    "Cameras": "కెమెరాలు",
+    "Identities": "గుర్తింపు రికార్డులు",
+    "Officers": "అధికారులు",
+    "Verification": "ధృవీకరణ",
+    "History": "చరిత్ర",
+    "Audit Logs": "ఆడిట్ లాగ్‌లు",
+    "Settings": "సెట్టింగ్‌లు",
+    "TEAM METAMORPH · SECURE ACCESS": "టీమ్ మెటామార్ఫ్ · సురక్షిత ప్రవేశం",
+    "AI-based Face Recognition & Candidate Alert System": "AI ఆధారిత ముఖ గుర్తింపు మరియు అభ్యర్థి హెచ్చరిక వ్యవస్థ",
+    "Login via Existing Account": "ఇప్పటికే ఉన్న ఖాతాతో లాగిన్",
+    "Request an Account": "ఖాతా కోసం అభ్యర్థించండి",
+    "Welcome back": "తిరిగి స్వాగతం",
+    "Sign in to continue to your control room.": "కంట్రోల్ రూమ్‌కు వెళ్లడానికి సైన్ ఇన్ చేయండి.",
+    "Username": "యూజర్ పేరు",
+    "Password": "పాస్‌వర్డ్",
+    "Login": "లాగిన్",
+    "Forgot Password?": "పాస్‌వర్డ్ మర్చిపోయారా?",
+    "Email Address": "ఇమెయిల్ చిరునామా",
+    "Next": "తదుపరి",
+    "Confirm Your Password": "పాస్‌వర్డ్‌ను నిర్ధారించండి",
+    "Back": "వెనుకకు",
+    "Full Name": "పూర్తి పేరు",
+    "Age": "వయస్సు",
+    "Blood Group": "రక్త గ్రూప్",
+    "Select": "ఎంచుకోండి",
+    "Batch Number": "బ్యాచ్ నంబర్",
+    "Assigned Zone": "కేటాయించిన జోన్",
+    "Select assigned zone": "కేటాయించిన జోన్‌ను ఎంచుకోండి",
+    "Designation": "హోదా",
+    "Employee ID": "ఉద్యోగి ID",
+    "Phone Number": "ఫోన్ నంబర్",
+    "Create Account": "ఖాతా సృష్టించండి",
+    "Reset password": "పాస్‌వర్డ్ రీసెట్",
+    "Continue": "కొనసాగించండి",
+    "Back to Login": "లాగిన్‌కు తిరిగి వెళ్లండి",
+    "Authorized personnel only · Prototype authentication": "అధీకృత సిబ్బందికి మాత్రమే · నమూనా ధృవీకరణ",
+    "Team MetaMorph": "టీమ్ మెటామార్ఫ్",
+    "Police Control Room": "పోలీస్ కంట్రోల్ రూమ్",
+    "System Online": "సిస్టమ్ ఆన్‌లైన్",
+    "Control · Monitor · Verify": "నియంత్రణ · పర్యవేక్షణ · ధృవీకరణ",
+    "View / Edit Officer Profile": "అధికారి ప్రొఫైల్ చూడండి / సవరించండి",
+    "Sign Out": "సైన్ అవుట్",
+    "Quick Access": "త్వరిత ప్రాప్యత",
+    "Customize": "అనుకూలీకరించండి",
+    "Zone Overview": "జోన్ అవలోకనం",
+    "Last 24 Hours": "గత 24 గంటలు",
+    "Last 7 Days": "గత 7 రోజులు",
+    "Last 30 Days": "గత 30 రోజులు",
+    "Click map to explore locations": "ప్రాంతాలను చూడటానికి మ్యాప్‌పై క్లిక్ చేయండి",
+    "System Activity": "సిస్టమ్ కార్యకలాపాలు",
+    "Alert Records": "అలర్ట్ రికార్డులు",
+    "Refresh": "రిఫ్రెష్",
+    "Acknowledge": "అంగీకరించండి",
+    "Completed": "పూర్తయింది",
+    "Scan & Add": "స్కాన్ చేసి జోడించండి",
+    "Add New Camera": "కొత్త కెమెరా జోడించండి",
+    "Add Zone": "జోన్ జోడించండి",
+    "Open Preview": "ప్రివ్యూ తెరవండి",
+    "No cameras assigned to this zone yet.": "ఈ జోన్‌కు ఇంకా కెమెరాలు కేటాయించలేదు.",
+    "Register Identity": "గుర్తింపును నమోదు చేయండి",
+    "Registered Identities": "నమోదైన గుర్తింపులు",
+    "Add Officer": "అధికారిని జోడించండి",
+    "View": "చూడండి",
+    "Edit": "సవరించండి",
+    "No officers registered yet.": "ఇంకా అధికారులు నమోదు కాలేదు.",
+    "Verification Requests": "ధృవీకరణ అభ్యర్థనలు",
+    "Pending": "పెండింగ్",
+    "Approve": "ఆమోదించండి",
+    "Reject": "తిరస్కరించండి",
+    "Historical Records": "చారిత్రక రికార్డులు",
+    "Retained": "భద్రపరచబడింది",
+    "Archived Identity Records": "ఆర్కైవ్ చేసిన గుర్తింపు రికార్డులు",
+    "Restore": "పునరుద్ధరించండి",
+    "Archived identity records will appear here.": "ఆర్కైవ్ చేసిన గుర్తింపు రికార్డులు ఇక్కడ కనిపిస్తాయి.",
+    "Archived Officer Profiles": "ఆర్కైవ్ చేసిన అధికారి ప్రొఫైళ్లు",
+    "Deleted officer profiles will appear here.": "తొలగించిన అధికారి ప్రొఫైళ్లు ఇక్కడ కనిపిస్తాయి.",
+    "Export": "ఎగుమతి",
+    "System Activity Logs": "సిస్టమ్ కార్యకలాపాల లాగ్‌లు",
+    "General Preferences": "సాధారణ ప్రాధాన్యతలు",
+    "Save Preferences": "ప్రాధాన్యతలను సేవ్ చేయండి",
+    "System Information": "సిస్టమ్ సమాచారం",
+    "Application": "అప్లికేషన్",
+    "Version": "వెర్షన్",
+    "Team": "టీమ్",
+    "Interface Status": "ఇంటర్‌ఫేస్ స్థితి",
+    "Candidate & Detection Details": "అభ్యర్థి మరియు గుర్తింపు వివరాలు",
+    "Review and correct the candidate record before submitting.": "సమర్పించే ముందు అభ్యర్థి రికార్డును పరిశీలించి సరిచేయండి.",
+    "Low": "తక్కువ",
+    "Medium": "మధ్యస్థ",
+    "High": "అధిక",
+    "Officer Assessment": "అధికారి అంచనా",
+    "Crime Level Assessment": "నేర స్థాయి అంచనా",
+    "Officer Description / Overview": "అధికారి వివరణ / అవలోకనం",
+    "Officer Profile": "అధికారి ప్రొఫైల్",
+    "Update your account and assigned duty details.": "మీ ఖాతా మరియు కేటాయించిన విధి వివరాలను నవీకరించండి.",
+    "Cancel": "రద్దు",
+    "Save Profile": "ప్రొఫైల్ సేవ్ చేయండి",
+    "Register a camera and assign it to a zone.": "కెమెరాను నమోదు చేసి జోన్‌ను కేటాయించండి.",
+    "Camera ID": "కెమెరా ID",
+    "Camera Name": "కెమెరా పేరు",
+    "Assign Zone": "జోన్ కేటాయించండి",
+    "Camera Location": "కెమెరా స్థానం",
+    "Add Camera": "కెమెరా జోడించండి",
+    "Create New Zone": "కొత్త జోన్ సృష్టించండి",
+    "Zone Name": "జోన్ పేరు",
+    "Street / Area": "వీధి / ప్రాంతం",
+    "City / Town": "నగరం / పట్టణం",
+    "State": "రాష్ట్రం",
+    "PIN Code": "పిన్ కోడ్",
+    "Country": "దేశం",
+    "Create Zone": "జోన్ సృష్టించండి",
+    "Location Explorer": "ప్రాంతాల అన్వేషణ",
+    "View Level": "వీక్షణ స్థాయి",
+    "India": "భారతదేశం",
+    "Reference photographs": "సూచన ఫోటోలు",
+    "Click to enlarge": "పెద్దదిగా చూడటానికి క్లిక్ చేయండి",
+    "No photo selected": "ఫోటో ఎంచుకోలేదు",
+    "Remove photo": "ఫోటో తొలగించండి",
+    "Personal details": "వ్యక్తిగత వివరాలు",
+    "Select blood group": "రక్త గ్రూప్ ఎంచుకోండి",
+    "Criminal history": "నేర చరిత్ర",
+    "No history added yet.": "ఇంకా చరిత్ర జోడించలేదు.",
+    "Add another history": "మరొక చరిత్ర జోడించండి",
+    "Year": "సంవత్సరం",
+    "Date": "తేదీ",
+    "Offence": "నేరం",
+    "No offence records added yet.": "ఇంకా నేర రికార్డులు జోడించలేదు.",
+    "Add another offence record": "మరొక నేర రికార్డు జోడించండి",
+    "Detailed description": "వివరణాత్మక వివరాలు",
+    "Description": "వివరణ",
+    "Registered By": "నమోదు చేసినవారు",
+    "Assign Investigating Officer (optional)": "దర్యాప్తు అధికారిని కేటాయించండి (ఐచ్ఛికం)",
+    "Not assigned yet": "ఇంకా కేటాయించలేదు",
+    "Officer photograph": "అధికారి ఫోటో",
+    "Upload officer photo": "అధికారి ఫోటో అప్‌లోడ్ చేయండి",
+    "Personal & service details": "వ్యక్తిగత మరియు సేవా వివరాలు",
+    "Mobile app login credentials": "మొబైల్ యాప్ లాగిన్ వివరాలు",
+    "App User ID": "యాప్ యూజర్ ID",
+    "Confirm Password": "పాస్‌వర్డ్ నిర్ధారించండి",
+    "Suggest secure password": "సురక్షిత పాస్‌వర్డ్ సూచించండి",
+    "Access permissions": "ప్రవేశ అనుమతులు",
+    "Edit Profile & Access": "ప్రొఫైల్ మరియు ప్రవేశాన్ని సవరించండి",
+    "Live View": "లైవ్ వీక్షణ",
+    "Playback": "ప్లేబ్యాక్",
+    "From Time": "ప్రారంభ సమయం",
+    "To Time": "ముగింపు సమయం",
+    "Speed": "వేగం",
+    "Selected Playback Time": "ఎంచుకున్న ప్లేబ్యాక్ సమయం",
+    "No photo": "ఫోటో లేదు",
+    "Identity Category": "గుర్తింపు వర్గం",
+    "Record Status": "రికార్డు స్థితి",
+    "Date Registered": "నమోదు తేదీ",
+    "Assigned Investigating Officer": "కేటాయించిన దర్యాప్తు అధికారి",
+    "Edit Record": "రికార్డును సవరించండి",
+    "Under Review": "పరిశీలనలో ఉంది",
+    "Set Active": "సక్రియం చేయండి",
+    "Close Case": "కేసు మూసివేయండి",
+    "Archive / Delete": "ఆర్కైవ్ / తొలగించండి",
+    "Awaiting camera / database integration": "కెమెరా / డేటాబేస్ అనుసంధానం కోసం వేచి ఉంది",
+    "Prototype Interface · Sample Data Only": "నమూనా ఇంటర్‌ఫేస్ · నమూనా డేటా మాత్రమే",
+    "Active Alerts": "క్రియాశీల అలర్ట్‌లు",
+    "Verified Today": "ఈరోజు ధృవీకరించినవి",
+    "Total Cameras": "మొత్తం కెమెరాలు",
+    "Assigned Officers": "కేటాయించిన అధికారులు",
+    "Explore country, state, city and zones": "దేశం, రాష్ట్రం, నగరం మరియు జోన్‌లను చూడండి",
+    "Total Alerts": "మొత్తం అలర్ట్‌లు",
+    "Acknowledged": "అంగీకరించబడింది",
+    "Edit officer review": "అధికారి సమీక్షను సవరించండి",
+    "View alert details": "అలర్ట్ వివరాలు చూడండి",
+    "Camera Management": "కెమెరా నిర్వహణ",
+    "Online": "ఆన్‌లైన్",
+    "Offline": "ఆఫ్‌లైన్",
+    "Total Zones": "మొత్తం జోన్‌లు",
+    "Preview": "ప్రివ్యూ",
+    "Criminal Identity Registry": "నేరస్థుల గుర్తింపు రిజిస్ట్రీ",
+    "Active · Apprehension Required": "క్రియాశీలం · పట్టుకోవడం అవసరం",
+    "Case Closed · History": "కేసు మూసివేయబడింది · చరిత్ర",
+    "View full record": "పూర్తి రికార్డు చూడండి",
+    "Officer Management": "అధికారి నిర్వహణ",
+    "Delete officer profile": "అధికారి ప్రొఫైల్ తొలగించండి",
+    "Candidate Verification": "అభ్యర్థి ధృవీకరణ",
+    "Activity History": "కార్యకలాపాల చరిత్ర",
+    "View archived record": "ఆర్కైవ్ రికార్డు చూడండి",
+    "Permanently delete archived record": "ఆర్కైవ్ రికార్డును శాశ్వతంగా తొలగించండి",
+    "Permanently delete officer": "అధికారిని శాశ్వతంగా తొలగించండి",
+    "System Settings": "సిస్టమ్ సెట్టింగ్‌లు",
+    "Push Notifications": "పుష్ నోటిఫికేషన్‌లు",
+    "Alert Notifications": "అలర్ట్ నోటిఫికేషన్‌లు",
+    "Notification Sound": "నోటిఫికేషన్ శబ్దం",
+    "Auto Refresh": "ఆటో రిఫ్రెష్",
+    "Captured Photo": "క్యాప్చర్ చేసిన ఫోటో",
+    "Camera-detected image": "కెమెరా గుర్తించిన చిత్రం",
+    "Reference Photo": "సూచన ఫోటో",
+    "Database reference image": "డేటాబేస్ సూచన చిత్రం",
+    "Search Case ID, Name, Camera, Zone...": "కేసు ID, పేరు, కెమెరా, జోన్ వెతకండి...",
+"Language": "భాష",
+"Active": "క్రియాశీలం",
+"Verified": "ధృవీకరించబడింది",
+"Rejected": "తిరస్కరించబడింది",
+"Unknown Candidate": "తెలియని అభ్యర్థి",
+"Search": "వెతకండి",
+"Apply": "వర్తింపజేయండి",
+"Clear": "తొలగించండి",
+"Close": "మూసివేయండి",
+"Delete": "తొలగించండి",
+"Save": "సేవ్ చేయండి",
+"Add": "జోడించండి",
+"Status": "స్థితి",
+"Name": "పేరు",
+"Location": "స్థానం",
+"Camera": "కెమెరా",
+"Zone": "జోన్",
+"Time": "సమయం",
+"Date & Time": "తేదీ మరియు సమయం",
+"No records found": "రికార్డులు కనబడలేదు",
+"No data available": "డేటా అందుబాటులో లేదు",
+"Loading...": "లోడ్ అవుతోంది...",
+"System started successfully": "సిస్టమ్ విజయవంతంగా ప్రారంభమైంది",
+"Camera status updated": "కెమెరా స్థితి నవీకరించబడింది",
+"Officer profile updated successfully": "అధికారి ప్రొఫైల్ విజయవంతంగా నవీకరించబడింది",
+"Alert acknowledged successfully": "అలర్ట్ విజయవంతంగా అంగీకరించబడింది",
+"Record added successfully": "రికార్డు విజయవంతంగా జోడించబడింది",
+"Please select an image file": "దయచేసి ఇమేజ్ ఫైల్ ఎంచుకోండి",
+"Passwords do not match": "పాస్‌వర్డ్‌లు సరిపోలడం లేదు",
+"Enter a valid officer email": "చెల్లుబాటు అయ్యే అధికారి ఇమెయిల్ నమోదు చేయండి",
+"Phone number is required": "ఫోన్ నంబర్ అవసరం",
+"Officer name is required": "అధికారి పేరు అవసరం",
+"This email or app user ID is already registered": "ఈ ఇమెయిల్ లేదా యాప్ యూజర్ ID ఇప్పటికే నమోదైంది"
+  }
+}
+
+
 function App() {
+  const [language, setLanguage] = useState(() => {
+    try { return localStorage.getItem('crimevision-language') || 'en' } catch { return 'en' }
+  })
+  const translateText = (value, lang) => {
+    const source = String(value || '')
+    if (lang === 'en') return source
+    const dictionary = UI_TRANSLATIONS[lang] || {}
+    const trimmed = source.trim()
+    const translated = dictionary[trimmed]
+    if (!translated) return source
+    return source.replace(trimmed, translated)
+  }
+  const languageControl = (
+    <div className="cv-language-switch" style={{position:'fixed',top:14,right:18,zIndex:99999,display:'flex',alignItems:'center',gap:8,background:'#fff',padding:'7px 10px',border:'1px solid #dbe2ea',borderRadius:10,boxShadow:'0 3px 14px rgba(15,23,42,.12)',color:'#172033'}}>
+      <span style={{fontSize:13,fontWeight:600}}>Language</span>
+      <select aria-label="Language" value={language} onChange={e=>setLanguage(e.target.value)} style={{border:0,background:'transparent',fontSize:13,fontWeight:600,outline:'none',color:'#172033',cursor:'pointer'}}>
+        <option value="en">English</option>
+        <option value="hi">हिन्दी</option>
+        <option value="te">తెలుగు</option>
+      </select>
+    </div>
+  )
+
   const [isAuthenticated, setIsAuthenticated] = useState(() => sessionStorage.getItem('crimevision-session') === 'active' && Boolean(localStorage.getItem('crimevision_token')))
+  const translationTextNodes = useRef(new Set())
+  const translationAttributeNodes = useRef(new Set())
+  const translationOriginals = useRef(new WeakMap())
+  const translationLastApplied = useRef(new WeakMap())
+  const translationAttributeOriginals = useRef(new WeakMap())
+  const translationLastAttributes = useRef(new WeakMap())
+  const activeLanguage = useRef(language)
+
+  const applyTranslationToNode = (node, lang) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      const current = node.nodeValue
+      if (!translationOriginals.current.has(node) || translationLastApplied.current.get(node) !== current) {
+        translationOriginals.current.set(node, current)
+      }
+      const next = translateText(translationOriginals.current.get(node), lang)
+      if (current !== next) node.nodeValue = next
+      translationLastApplied.current.set(node, next)
+      return
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return
+    const attrs = ['placeholder', 'title', 'aria-label', 'alt']
+    let originals = translationAttributeOriginals.current.get(node)
+    let last = translationLastAttributes.current.get(node) || {}
+    for (const attr of attrs) {
+      if (!node.hasAttribute(attr)) continue
+      if (!originals) { originals = {}; translationAttributeOriginals.current.set(node, originals) }
+      const current = node.getAttribute(attr)
+      if (originals[attr] === undefined || last[attr] !== current) originals[attr] = current
+      const next = translateText(originals[attr], lang)
+      if (current !== next) node.setAttribute(attr, next)
+      last[attr] = next
+    }
+    translationLastAttributes.current.set(node, last)
+  }
+
+  const collectTranslationNodes = (node, lang) => {
+    if (node.nodeType === Node.TEXT_NODE) {
+      translationTextNodes.current.add(node)
+      applyTranslationToNode(node, lang)
+      return
+    }
+    if (node.nodeType !== Node.ELEMENT_NODE) return
+    if (node.tagName !== 'OPTION') {
+      const attrs = ['placeholder', 'title', 'aria-label', 'alt']
+      if (attrs.some(attr => node.hasAttribute(attr))) translationAttributeNodes.current.add(node)
+      applyTranslationToNode(node, lang)
+      node.childNodes.forEach(child => collectTranslationNodes(child, lang))
+    }
+  }
+
+  useLayoutEffect(() => {
+    try { localStorage.setItem('crimevision-language', language) } catch {}
+    activeLanguage.current = language
+    for (const node of translationTextNodes.current) {
+      if (!node.isConnected) { translationTextNodes.current.delete(node); continue }
+      applyTranslationToNode(node, language)
+    }
+    for (const node of translationAttributeNodes.current) {
+      if (!node.isConnected) { translationAttributeNodes.current.delete(node); continue }
+      applyTranslationToNode(node, language)
+    }
+  }, [language])
+
+  useEffect(() => {
+    const root = document.querySelector('.auth-screen, .app-shell')
+    if (!root) return
+    translationTextNodes.current.clear()
+    translationAttributeNodes.current.clear()
+    collectTranslationNodes(root, activeLanguage.current)
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'characterData') {
+          translationTextNodes.current.add(record.target)
+          applyTranslationToNode(record.target, activeLanguage.current)
+        } else if (record.type === 'attributes') {
+          translationAttributeNodes.current.add(record.target)
+          applyTranslationToNode(record.target, activeLanguage.current)
+        } else {
+          record.addedNodes.forEach(node => collectTranslationNodes(node, activeLanguage.current))
+        }
+      }
+    })
+    observer.observe(root, {
+      subtree: true, childList: true, characterData: true,
+      attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label', 'alt']
+    })
+    return () => observer.disconnect()
+  }, [isAuthenticated])
   const [authMode, setAuthMode] = useState('welcome')
   const [authStep, setAuthStep] = useState(1)
   const [authDraft, setAuthDraft] = useState({ username: '', email: '', password: '', confirmPassword: '' })
@@ -1004,7 +1584,7 @@ const saveIdentity = async (e) => {
 
   if (!isAuthenticated) {
     return (
-      <div className="auth-screen">
+      <div className="auth-screen">\n        {languageControl}
         <div className="auth-card">
           <div className="auth-brand-mark"><Eye size={28}/></div>
           <p className="auth-eyebrow">TEAM METAMORPH · SECURE ACCESS</p>
@@ -1050,7 +1630,7 @@ const saveIdentity = async (e) => {
   }
 
   return (
-    <div className="app-shell">
+    <div className="app-shell">\n      {languageControl}
 
       {/* SIDEBAR */}
 
