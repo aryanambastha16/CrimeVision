@@ -60,7 +60,7 @@ CAMERA_INDEX = int(os.getenv("CAMERA_INDEX", "0"))
 DETECTION_SIZE = (320, 320)
 DETECTION_INTERVAL = 3
 
-API_URL = "http://127.0.0.1:8000/api/detections"
+API_URL = "https://crimevision-gymw.onrender.com/api/detections"
 API_TIMEOUT = (3, 15)
 
 FRAME_WIDTH = 640
