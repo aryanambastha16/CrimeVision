@@ -79,7 +79,7 @@ REFERENCE_DIR.mkdir(
 # =========================================================
 
 face_app = FaceAnalysis(
-    name="buffalo_l",
+    name="buffalo_sc",
     providers=["CPUExecutionProvider"]
 )
 
@@ -88,7 +88,7 @@ face_app.prepare(
     det_size=(320, 320)
 )
 
-print("INSIGHTFACE MODEL LOADED SUCCESSFULLY")
+print("LIGHTWEIGHT INSIGHTFACE MODEL LOADED SUCCESSFULLY")
 # =========================================================
 # APPLICATION
 # =========================================================
